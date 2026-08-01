@@ -260,7 +260,7 @@ For each, what would move a verdict:
   - `#hero-chart` — interactive. A slider (`#slope`) drives the projected line and the readout. Geometry helpers `px(year)` / `py(oom)`; axis ceiling is `MAXO = 12`. If you change the slider range, check that the endpoint doesn't clamp.
   - `#gpqa-chart` — static bars. Four bars; adding a fifth requires bumping the `viewBox` height.
   - `#power-chart` — log-scale bars, measured vs projected. The 2026 bar is now *measured* (was projected in the first draft) — this is the pattern to follow when a projected year arrives.
-- **Background** is a CSS `repeating-linear-gradient` reproducing real semilog plotting paper — log-spaced horizontals, linear verticals. It is subject-derived, not decoration. Leave it alone unless you have a reason.
+- **Background** is a CSS `repeating-linear-gradient` grid at low opacity — uniform square graph paper with a heavier line every 120px. The first version reproduced semilog plotting paper (log-spaced horizontals); Jack overruled it on 1 Aug 2026 for readability — the uneven line density read as a vertical gradient and competed with the charts. Keep it uniform and subtle.
 - **Accessibility floor:** responsive to mobile, visible focus rings, `prefers-reduced-motion` respected, SVGs have `role="img"` and labels. Maintain this.
 - **When a projected year becomes measured:** flip the row class from `extrap` to plain in the tables, flip the bar colour in `#power-chart`, and add a check block recording what actually happened. This is the core recurring edit.
 
