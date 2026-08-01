@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#EDF1F4;
-  --paper-solid:#F5F7F9;
+  --paper:#F7F9FB;
+  --paper-solid:#FFFFFF;
   --ink:#101820;
-  --ink-soft:#3F4E5C;
-  --ink-faint:#71818F;
+  --ink-soft:#394855;
+  --ink-faint:#4E5E6B;
   --grid:#CBD6DF;
   --decade:#A3B4C2;
   --rule:#B9C6D1;
@@ -34,7 +34,7 @@ html{scroll-behavior:smooth}
 body{margin:0;background-color:var(--paper);color:var(--ink);
   font-family:var(--body);font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
 
-.paper-grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+.paper-grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.18;
   background-image:
     repeating-linear-gradient(to bottom,
       var(--decade) 0 1px, transparent 1px 36.1px,
@@ -849,7 +849,7 @@ a{color:var(--said)}
   "use strict";
   var NS="http://www.w3.org/2000/svg";
   var C={said:"#12508F",found:"#0E6B57",extrap:"#8B2F6A",ink:"#101820",
-         soft:"#3F4E5C",faint:"#71818F",grid:"#CBD6DF",decade:"#A3B4C2",caution:"#8A6512"};
+         soft:"#394855",faint:"#4E5E6B",grid:"#CBD6DF",decade:"#A3B4C2",caution:"#8A6512"};
   var MONO='"IBM Plex Mono",monospace';
 
   function el(n,a){var e=document.createElementNS(NS,n);for(var k in a){e.setAttribute(k,a[k]);}return e;}
@@ -892,7 +892,7 @@ a{color:var(--said)}
     hero.appendChild(el("polyline",{points:anchors.map(function(a){return px(a.yr)+","+py(a.o);}).join(" "),
       fill:"none",stroke:C.said,"stroke-width":2.6,"stroke-linejoin":"round","stroke-linecap":"round"}));
     anchors.forEach(function(a){
-      hero.appendChild(el("circle",{cx:px(a.yr),cy:py(a.o),r:5,fill:"#F5F7F9",stroke:C.said,"stroke-width":2.4}));
+      hero.appendChild(el("circle",{cx:px(a.yr),cy:py(a.o),r:5,fill:"#F7F9FB",stroke:C.said,"stroke-width":2.4}));
       var left=(a.l==="GPT-4");
       hero.appendChild(txt(px(a.yr)+(left?-10:9),py(a.o)-13,a.l,
         {fs:11.5,fill:C.said,fw:600,anchor:left?"end":"start"}));
