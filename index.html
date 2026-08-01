@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Situational Awareness — Synthesis &amp; Prediction Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EDF1F4;
+  --paper-solid:#F5F7F9;
+  --ink:#101820;
+  --ink-soft:#3F4E5C;
+  --ink-faint:#71818F;
+  --grid:#CBD6DF;
+  --decade:#A3B4C2;
+  --rule:#B9C6D1;
+
+  --said:#12508F;      /* what Aschenbrenner said */
+  --found:#0E6B57;     /* what we found — verified, dated */
+  --extrap:#8B2F6A;    /* extrapolated, not observed */
+  --caution:#8A6512;   /* assumption doing the work */
+
+  --display:"IBM Plex Sans Condensed","Helvetica Neue",Arial,sans-serif;
+  --body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+body{margin:0;background-color:var(--paper);color:var(--ink);
+  font-family:var(--body);font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+
+.paper-grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:
+    repeating-linear-gradient(to bottom,
+      var(--decade) 0 1px, transparent 1px 36.1px,
+      var(--grid) 36.1px 37.1px, transparent 37.1px 57.2px,
+      var(--grid) 57.2px 58.2px, transparent 58.2px 72.2px,
+      var(--grid) 72.2px 73.2px, transparent 73.2px 83.9px,
+      var(--grid) 83.9px 84.9px, transparent 84.9px 93.4px,
+      var(--grid) 93.4px 94.4px, transparent 94.4px 101.5px,
+      var(--grid) 101.5px 102.5px, transparent 102.5px 108.4px,
+      var(--grid) 108.4px 109.4px, transparent 109.4px 114.6px,
+      var(--grid) 114.6px 115.6px, transparent 115.6px 120px),
+    repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 24px)}
+
+.shell{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 28px 120px}
+
+/* ---------- masthead ---------- */
+.masthead{padding:70px 0 38px;border-bottom:1.5px solid var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-faint);margin:0 0 26px}
+.masthead h1{font-family:var(--display);font-weight:700;font-size:clamp(36px,7vw,72px);
+  line-height:.96;letter-spacing:-.022em;margin:0;text-transform:uppercase}
+.masthead h1 em{font-style:normal;display:block;color:var(--ink-faint)}
+.subline{font-family:var(--display);font-weight:500;font-size:clamp(16px,2.2vw,21px);
+  letter-spacing:.01em;color:var(--ink-soft);max-width:58ch;margin:22px 0 0}
+.stamp{display:inline-block;margin:24px 0 0;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--found);
+  border:1.5px solid var(--found);padding:5px 11px}
+
+/* ---------- key ---------- */
+.key{margin:34px 0 0;padding:20px 22px;background:rgba(255,255,255,.7);border:1px solid var(--rule)}
+.key h2{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-faint);margin:0 0 14px;font-weight:600}
+.key dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 16px;align-items:baseline}
+.key dt{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
+.key dd{margin:0;font-size:15px;color:var(--ink-soft)}
+.k-said{color:var(--said)} .k-found{color:var(--found)}
+.k-extrap{color:var(--extrap)} .k-caution{color:var(--caution)}
+
+/* ---------- thesis + dial ---------- */
+.thesis{padding:44px 0 8px}
+.thesis-claim{font-size:clamp(19px,2.5vw,24px);line-height:1.46;max-width:64ch;margin:0}
+.thesis-claim b{font-weight:600;box-shadow:inset 0 -0.42em 0 rgba(18,80,143,.13)}
+
+.dialwrap{margin:36px 0 0;border-top:1px solid var(--rule);padding-top:26px}
+.dial-head{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.dial-title{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin:0}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.swatch{display:inline-block;width:22px;height:0;border-top:2.5px solid var(--said)}
+.swatch.dash{border-top:2.5px dashed var(--extrap)}
+.swatch.band{height:13px;width:6px;border-top:0;background:var(--extrap);opacity:.3}
+#hero-chart{width:100%;height:auto;display:block;overflow:visible}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;margin-top:20px;
+  padding:18px 20px;background:rgba(255,255,255,.72);border:1px solid var(--rule)}
+.controls label{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-soft)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--decade);
+  width:230px;flex:1 1 200px;outline-offset:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--extrap);cursor:pointer;border:2px solid var(--paper-solid)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--extrap);
+  cursor:pointer;border:2px solid var(--paper-solid)}
+.readout{font-family:var(--mono);font-size:12.5px;line-height:1.6;flex:1 1 260px;margin:0}
+.readout b{color:var(--extrap);font-weight:600}
+.readout .tier{display:block;color:var(--ink-soft);margin-top:3px}
+.caption{font-family:var(--mono);font-size:11.5px;line-height:1.68;color:var(--ink-faint);
+  margin:14px 0 0;max-width:78ch}
+
+/* ---------- layout ---------- */
+.body-grid{display:grid;grid-template-columns:168px 1fr;gap:56px;margin-top:72px;align-items:start}
+.rail{position:sticky;top:28px;font-family:var(--mono);font-size:11px}
+.rail-title{letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 15px;font-size:10px}
+.rail ol{list-style:none;margin:0;padding:0 0 0 16px;border-left:1.5px solid var(--decade)}
+.rail li{position:relative;margin:0 0 12px}
+.rail li::before{content:"";position:absolute;left:-17px;top:.62em;width:9px;height:1.5px;background:var(--decade)}
+.rail a{color:var(--ink-soft);text-decoration:none;display:block;line-height:1.35}
+.rail a:hover,.rail a:focus-visible{color:var(--said)}
+.rail .num{color:var(--ink-faint);margin-right:6px}
+
+/* ---------- chapters ---------- */
+.chapter{padding:0 0 60px;scroll-margin-top:24px}
+.ch-head{border-top:1.5px solid var(--ink);padding-top:14px;margin-bottom:20px}
+.ch-num{font-family:var(--mono);font-size:11.5px;letter-spacing:.18em;color:var(--extrap);
+  text-transform:uppercase;display:block;margin-bottom:10px}
+.ch-head h2{font-family:var(--display);font-weight:700;font-size:clamp(25px,3.9vw,39px);
+  line-height:1.04;letter-spacing:-.015em;margin:0;text-transform:uppercase}
+.ch-gloss{font-size:16px;color:var(--ink-soft);margin:12px 0 0;max-width:66ch}
+.chapter p{max-width:68ch}
+
+h3.sub{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-faint);margin:36px 0 14px;padding-bottom:7px;border-bottom:1px solid var(--rule)}
+h3.sub.said-mark{color:var(--said);border-bottom-color:var(--said)}
+
+/* logic chain */
+.chain{list-style:none;margin:0;padding:0;counter-reset:step;max-width:70ch}
+.chain li{position:relative;padding:0 0 16px 44px;counter-increment:step;
+  border-left:1.5px solid var(--said);margin-left:11px}
+.chain li::before{content:counter(step);position:absolute;left:-11.5px;top:1px;width:22px;height:22px;
+  border-radius:50%;background:var(--paper-solid);border:1.5px solid var(--said);color:var(--said);
+  font-family:var(--mono);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.chain li:last-child{border-left-color:transparent;padding-bottom:0}
+.chain li.concl::before{background:var(--said);color:var(--paper-solid)}
+.chain li.concl{font-weight:600}
+.chain li p{margin:0}
+
+/* CHECK block — what we found */
+.check{margin:30px 0 0;max-width:74ch;border:1.5px solid var(--found);
+  background:rgba(14,107,87,.045)}
+.check-top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;
+  padding:10px 18px;border-bottom:1px solid rgba(14,107,87,.3);background:rgba(14,107,87,.07)}
+.check-label{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--found)}
+.check-topic{font-family:var(--display);font-weight:600;font-size:15px;color:var(--ink);
+  flex:1 1 200px;line-height:1.3}
+.check-body{padding:16px 18px 18px}
+.check-body p{margin:0 0 12px;max-width:none;font-size:16px}
+.check-body p:last-child{margin-bottom:0}
+.check-body .lede{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;display:block;margin-bottom:4px}
+.lede.said{color:var(--said)}
+.lede.found{color:var(--found)}
+.said-line{border-left:2.5px solid var(--said);padding-left:14px;margin-bottom:14px!important}
+.found-line{border-left:2.5px solid var(--found);padding-left:14px}
+.src{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:12px!important;
+  padding-top:10px;border-top:1px solid rgba(14,107,87,.22);line-height:1.6}
+
+.verdict{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border:1.5px solid currentColor;white-space:nowrap}
+.v-ahead,.v-track{color:var(--found)}
+.v-partial,.v-open{color:var(--caution)}
+.v-miss{color:var(--extrap)}
+
+/* tables */
+.tbl-scroll{overflow-x:auto;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;min-width:540px;font-family:var(--mono);font-size:12.5px}
+caption{text-align:left;font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+  letter-spacing:.06em;padding-bottom:9px}
+th{text-align:left;font-weight:600;color:var(--ink);border-bottom:1.5px solid var(--ink);
+  padding:8px 14px 7px 0;vertical-align:bottom;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+td{padding:9px 14px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink-soft)}
+td:first-child{color:var(--ink)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.extrap td,tr.extrap td:first-child{color:var(--extrap)}
+td.f{color:var(--found)}
+
+/* assumption callout */
+.load{border-left:3px solid var(--caution);padding:16px 0 16px 20px;margin:34px 0 0;max-width:70ch;
+  background:linear-gradient(to right,rgba(138,101,18,.055),transparent 70%)}
+.load h4{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--caution);margin:0 0 8px;font-weight:600}
+.load p{margin:0;font-size:16px;color:var(--ink-soft);max-width:none}
+
+.pull{font-family:var(--display);font-weight:600;font-size:clamp(19px,2.4vw,24px);line-height:1.32;
+  letter-spacing:-.01em;color:var(--said);margin:34px 0;max-width:52ch;padding-left:20px;
+  border-left:3px solid var(--said)}
+
+.figure{margin:26px 0 0}
+.figure svg{width:100%;height:auto;display:block;overflow:visible}
+
+ul.plain{max-width:68ch;padding-left:20px}
+ul.plain li{margin-bottom:9px}
+
+/* glossary */
+.gloss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px 30px}
+.gloss-item{padding:11px 0;border-bottom:1px solid var(--rule)}
+.gloss-item dt{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink);margin-bottom:3px}
+.gloss-item dd{margin:0;font-size:15px;color:var(--ink-soft);line-height:1.5}
+
+footer{margin-top:76px;border-top:1.5px solid var(--ink);padding-top:22px;
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);line-height:1.8;max-width:78ch}
+footer b{color:var(--ink-soft);font-weight:500}
+a{color:var(--said)}
+:focus-visible{outline:2px solid var(--extrap);outline-offset:3px}
+
+@media (max-width:860px){
+  .body-grid{grid-template-columns:1fr;gap:0}
+  .rail{position:static;margin-bottom:44px;border-bottom:1px solid var(--rule);padding-bottom:22px}
+  .rail ol{columns:2;column-gap:22px}
+  .shell{padding:0 20px 80px}
+  body{font-size:16px}
+  .key dl{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="paper-grid" aria-hidden="true"></div>
+<div class="shell">
+
+<header class="masthead">
+  <p class="eyebrow">Plain-English synthesis · running prediction tracker</p>
+  <h1>Situational<br>Awareness<em>The Decade Ahead</em></h1>
+  <p class="subline">Leopold Aschenbrenner's June 2024 essay, restated in ordinary language — with each of his major predictions checked against what actually happened.</p>
+  <p class="stamp">Last checked · 1 August 2026</p>
+
+  <div class="key">
+    <h2>How to read this page</h2>
+    <dl>
+      <dt class="k-said">BLUE</dt>
+      <dd>What Aschenbrenner said. His argument, his numbers, restated plainly and faithfully.</dd>
+      <dt class="k-found">GREEN</dt>
+      <dd>What we found. Checked against outside sources on the date shown, with the sources named.</dd>
+      <dt class="k-extrap">PLUM</dt>
+      <dd>Extrapolation — a projected number, not a measured one.</dd>
+      <dt class="k-caution">AMBER</dt>
+      <dd>Our judgement about where his argument is resting on an assumption rather than evidence.</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="thesis">
+  <p class="thesis-claim">The essay rests on one piece of arithmetic. Treat an AI system's capability as a function of <b>effective compute</b> — roughly, how much total computing power went into making it, including the tricks that stretch each unit further. Observe that this quantity has been multiplying by about ten every year. Then run that line forward four more years. Everything that follows — the intelligence explosion, the trillion-dollar data centre, the government takeover — is a consequence of taking that line seriously.</p>
+
+  <div class="dialwrap">
+    <div class="dial-head">
+      <h2 class="dial-title">The extrapolation, and how much it tolerates being wrong</h2>
+      <div class="legend">
+        <span><i class="swatch"></i> measured (2019–2023)</span>
+        <span><i class="swatch dash"></i> projected (2023–2027)</span>
+        <span><i class="swatch band"></i> his stated range</span>
+      </div>
+    </div>
+    <svg id="hero-chart" viewBox="0 0 900 400" role="img" aria-label="Chart of effective compute from 2019 to 2027 on a scale where each step is ten times the last, with a measured segment through GPT-4 and an adjustable projection to 2027."></svg>
+    <div class="controls">
+      <label for="slope">Assumed growth · factors of ten per year</label>
+      <input id="slope" type="range" min="0.4" max="1.6" step="0.05" value="1.2" aria-describedby="readout">
+      <p class="readout" id="readout"></p>
+    </div>
+    <p class="caption">The vertical scale counts factors of ten. Each step up means ten times more effective compute than the step below, measured against GPT-2 in 2019. His own anchors: GPT-3 was about 100× GPT-2, GPT-4 about 100,000×. The measured 2019–2023 slope works out near 1.2 factors of ten per year. His forward case is 3 to 6 more factors of ten by 2027, centred near 5. Drag the dial to see how little slack the conclusion has.</p>
+  </div>
+</section>
+
+<div class="body-grid">
+
+  <nav class="rail" aria-label="Contents">
+    <p class="rail-title">Contents</p>
+    <ol>
+      <li><a href="#c1"><span class="num">I</span>Counting the tenfolds</a></li>
+      <li><a href="#c2"><span class="num">II</span>Intelligence explosion</a></li>
+      <li><a href="#c3a"><span class="num">IIIa</span>Trillion-dollar cluster</a></li>
+      <li><a href="#c3b"><span class="num">IIIb</span>Lock down the labs</a></li>
+      <li><a href="#c3c"><span class="num">IIIc</span>Superalignment</a></li>
+      <li><a href="#c3d"><span class="num">IIId</span>The free world</a></li>
+      <li><a href="#c4"><span class="num">IV</span>The Project</a></li>
+      <li><a href="#c5"><span class="num">V</span>AGI realism</a></li>
+      <li><a href="#author"><span class="num">§</span>The author's own bet</a></li>
+      <li><a href="#synth"><span class="num">§</span>What it rests on</a></li>
+      <li><a href="#score"><span class="num">§</span>Scorecard</a></li>
+      <li><a href="#glossary"><span class="num">§</span>Glossary</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+  <!-- ============ I ============ -->
+  <article class="chapter" id="c1">
+    <div class="ch-head">
+      <span class="ch-num">Part I</span>
+      <h2>From GPT-4 to AGI: Counting the OOMs</h2>
+      <p class="ch-gloss">"OOM" is his shorthand for <b>order of magnitude</b> — one factor of ten. "Counting the OOMs" means counting how many tenfold increases in computing power are still available. This is the load-bearing chapter: if it holds, the rest follows almost mechanically.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in six steps</h3>
+    <ol class="chain">
+      <li><p>How good a model is depends mainly on <b>effective compute</b>: the raw computing power used to train it, multiplied by how efficiently that power is used, multiplied by how much of the model's latent ability has been unlocked afterwards.</p></li>
+      <li><p>Each of those three has its own growth rate. Raw computing power has been growing about half a factor of ten per year. Efficiency — getting the same result from less computing power — about the same. The third he calls <b>unhobbling</b>: removing artificial limits on a model that already knows more than it can show.</p></li>
+      <li><p>Because they multiply rather than add, effective compute has been growing by roughly <b>a factor of ten every year</b>. Between GPT-2 in 2019 and GPT-4 in 2023 that came to about five factors of ten — a hundred-thousandfold increase.</p></li>
+      <li><p>That increase took models from writing barely-coherent paragraphs to passing the bar exam and writing working software. He describes it as going from a preschooler to a bright high-schooler.</p></li>
+      <li><p>The same three inputs are available again through 2027: about 2 more factors of ten from raw computing power, 1 to 2 from efficiency, 1 to 2 from unhobbling. Total: <b>3 to 6</b>, centred near 5.</p></li>
+      <li class="concl"><p>So a 2027 system should stand as far above GPT-4 as GPT-4 stood above GPT-2. He argues the right way to picture that is not a better chatbot but a <b>drop-in remote worker</b> — something you hand a multi-day job to and onboard like a new junior hire.</p></li>
+    </ol>
+
+    <div class="tbl-scroll" style="margin-top:34px">
+    <table>
+      <caption>His 2023 → 2027 budget, in factors of ten</caption>
+      <thead><tr><th>Input</th><th class="num">His assumed rate</th><th class="num">By 2027</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Raw computing power</td><td class="num">~0.5 /yr</td><td class="num">+2</td><td>More chips, bigger data centres, longer training runs</td></tr>
+        <tr><td>Efficiency</td><td class="num">~0.5 /yr</td><td class="num">+1 to 2</td><td>Same result from less computing power — better methods and data</td></tr>
+        <tr><td>Unhobbling</td><td class="num">not measurable</td><td class="num">+1 to 2</td><td>Unlocking ability the model already has: tools, memory, planning</td></tr>
+        <tr><td><b>Total</b></td><td class="num">~1 /yr</td><td class="num"><b>+3 to 6</b></td><td>Comparable to the whole GPT-2 → GPT-4 jump, again</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h3 class="sub">What "unhobbling" means, concretely</h3>
+    <p>A raw model straight out of training is like a knowledgeable person who has been told to answer instantly, in one breath, with no paper, no calculator and no internet. Unhobbling is removing those restrictions one at a time.</p>
+    <div class="tbl-scroll">
+    <table>
+      <caption>The restrictions and what removing each one bought</caption>
+      <thead><tr><th>Technique</th><th>The restriction it removes</th><th class="num">Claimed value in compute terms</th></tr></thead>
+      <tbody>
+        <tr><td>Instruction tuning (RLHF)</td><td>Model isn't trying to be helpful, just to predict text</td><td class="num">~100× (a small tuned model beat a 100× larger untuned one)</td></tr>
+        <tr><td>Chain of thought</td><td>Must answer in one shot with no working out</td><td class="num">up to ~10× on maths and reasoning</td></tr>
+        <tr><td>Tools</td><td>No calculator, no code execution, no web search</td><td class="num">large, unquantified</td></tr>
+        <tr><td>Longer memory</td><td>Can't hold a whole codebase or long document in view</td><td class="num">2,000 → 100,000+ words at once</td></tr>
+        <tr><td>Agency</td><td>One question, one answer — no planning or recovery from mistakes</td><td class="num">the big remaining one, in his view</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <!-- CHECK: compute -->
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Raw computing power growth</span>
+        <span class="verdict v-ahead">Ahead of his estimate</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Roughly half a factor of ten per year, giving about 2 more by 2027.</p>
+        <p class="found-line"><span class="lede found">We found</span>Faster than that. Epoch AI's tracking dashboard puts training compute for frontier language models at about 5× per year since 2020 — roughly 0.7 factors of ten annually, doubling every five months or so. His assumption was conservative. The 2026 frontier training runs land between 100 and 1,000 times GPT-4's compute, which is at or just below the marker he set for this year.</p>
+        <p class="src">Sources: Epoch AI trends dashboard (updated Feb 2026); Epoch AI notable-models database.</p>
+      </div>
+    </div>
+
+    <!-- CHECK: efficiency -->
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Efficiency gains</span>
+        <span class="verdict v-track">On track</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Roughly half a factor of ten per year of "same result, less compute."</p>
+        <p class="found-line"><span class="lede found">We found</span>Close to exactly that. Epoch AI's figure is that each year the same performance can be reached with about three times less computing power — which works out to just under half a factor of ten. This is the lane where his estimate has held up most precisely.</p>
+        <p class="src">Source: Epoch AI trends dashboard.</p>
+      </div>
+    </div>
+
+    <!-- CHECK: data wall -->
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">The data wall — the risk he named himself</span>
+        <span class="verdict v-partial">Real, routed around differently</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Training runs are consuming most of the good text on the internet, and simply re-reading the same text stops helping. He named this the single biggest threat to his trendline, then argued labs would get past it with machine-generated training data and learning-by-doing.</p>
+        <p class="found-line"><span class="lede found">We found</span>The wall is real and it bit. Researchers now describe pre-training as having shifted from being limited by computing power to being limited by data. Machine-generated text does help, but only as targeted top-up: standard industry practice keeps roughly 60–70% human-written text in the mix, because training on too much machine output degrades the model — an effect called model collapse. What actually kept progress going was a different move than the one he described: the field shifted much of its effort from pre-training to what happens afterwards, especially reinforcement learning on tasks where answers can be automatically checked.</p>
+        <p class="src">Sources: 2026 synthetic-data literature (BeyondWeb, SynPro and related work on arXiv); industry practice summaries, mid-2026.</p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <svg id="gpqa-chart" viewBox="0 0 900 250" role="img" aria-label="Bar chart of GPQA science-exam accuracy comparing non-experts with web access, GPT-4 in 2023, human PhD experts, and frontier models in mid-2026."></svg>
+    </div>
+
+    <!-- CHECK: benchmark -->
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">The science exam he built his case on</span>
+        <span class="verdict v-ahead">Well ahead — and instructive</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>GPQA is a set of graduate-level science questions written to be un-Googleable. GPT-4 scored in the mid-30s; PhD experts answering in their own field score around 65–75%; skilled non-experts with half an hour of web searching manage about 34%. His point was that the gap to expert level was closing fast.</p>
+        <p class="found-line"><span class="lede found">We found</span>The gap didn't just close, it inverted. By mid-2026 frontier models score in the low-to-mid 90s on the hardest subset — comfortably above the human expert baseline he cited. The benchmark is now considered saturated, meaning score differences at the top no longer tell you anything. The field has moved to harder tests: Humanity's Last Exam, where the best models still miss roughly half the questions, and abstract-reasoning puzzles where scores remain much lower.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">Why it cuts both ways</span>This is a strong hit for his capability curve. It is also the clearest available evidence for the objection to it: models blew past PhD-level performance on his chosen exam, and that did not produce a drop-in remote worker. Saturating a benchmark and being able to do a job turn out to be different things.</p>
+        <p class="src">Sources: published model cards and benchmark trackers, Q2 2026; multiple independent benchmark surveys, April–July 2026.</p>
+      </div>
+    </div>
+
+    <!-- CHECK: drop-in worker -->
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">The drop-in remote worker</span>
+        <span class="verdict v-partial">On pace, but not on reliability</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>By 2027, something you can hand a multi-day task to and onboard like a junior hire.</p>
+        <p class="found-line"><span class="lede found">We found</span>The best available measurement is METR's "time horizon" — how long a job would take a human expert, for jobs the model can finish on its own. In early 2025 the frontier was around 50 minutes. By early 2026 the strongest models were estimated at roughly 16–20 hours. The doubling rate has accelerated from about seven months historically to three or four months recently.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">The catch</span>That 16–20 hour figure is measured at 50% success — the model finishes the job half the time. At 80% success, the horizon is only 3–4 hours. METR also warns that its own estimates above 16 hours are unreliable, because too few of its tasks are that long. Reliability, not raw capability, is the gap — and reliability is precisely what "drop-in" requires. You do not onboard a hire who succeeds half the time.</p>
+        <p class="src">Sources: METR Time Horizon 1.1 (Jan 2026); METR Frontier Risk Report (May 2026).</p>
+      </div>
+    </div>
+
+    <div class="load">
+      <h4>Where his argument leans on an assumption</h4>
+      <p>Unhobbling is counted in factors of ten, but it was never measured in factors of ten — the conversion is applied after the fact to make three different kinds of improvement look comparable. Roughly a third of his 2027 budget rests on that conversion. The three lanes are also assumed to be independent and to multiply cleanly, when efficiency gains and unhobbling gains plausibly draw on the same headroom.</p>
+    </div>
+  </article>
+
+  <!-- ============ II ============ -->
+  <article class="chapter" id="c2">
+    <div class="ch-head">
+      <span class="ch-num">Part II</span>
+      <h2>From AGI to Superintelligence</h2>
+      <p class="ch-gloss">Why he thinks progress doesn't politely stop at human level. AGI here means a system that can do most cognitive work a competent person can do.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in five steps</h3>
+    <ol class="chain">
+      <li><p>AI research is itself a job done on a computer — exactly the kind of work a drop-in remote worker could do.</p></li>
+      <li><p>Once models can do it, a lab can run them in enormous parallel. He uses the figure of around <b>100 million</b> automated researchers, working at many times human speed, sharing everything they learn instantly, never sleeping.</p></li>
+      <li><p>Frontier labs today employ a few thousand researchers. So the workforce multiplier is four or five factors of ten.</p></li>
+      <li><p>Progress that would have taken a decade gets compressed into <b>under a year</b>.</p></li>
+      <li class="concl"><p>The system doesn't stop at human level; it passes through it, inside a window too short for institutions to react.</p></li>
+    </ol>
+
+    <p class="pull">The claim isn't that superintelligence is possible. It's that the transition is short — and shortness is what turns it from a research problem into a security problem.</p>
+
+    <h3 class="sub">Slowing factors he concedes</h3>
+    <ul class="plain">
+      <li>Experiments still need to run, and running them costs computing time that extra researchers don't create.</li>
+      <li>Automating 90% of research may leave the hardest 10% stubbornly human.</li>
+      <li>Good ideas get harder to find as the easy ones are used up.</li>
+    </ul>
+    <p>His response: these slow the explosion rather than prevent it. A decade compressed into two or three years is still a discontinuity of the same kind.</p>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Is AI doing AI research yet?</span>
+        <span class="verdict v-partial">Execution yes, direction no</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Automated researchers compress a decade of progress into under a year.</p>
+        <p class="found-line"><span class="lede found">We found</span>Automation of research <em>execution</em> is real and moving fast. Anthropic disclosed in June 2026 that the share of code merged into its own codebase written by Claude went from under 10% in early 2025 to over 80% by May 2026. In April 2026 it demonstrated agents running an open-ended research project end to end on a genuine AI-safety problem. Dario Amodei has cited software development speed gains in the 20–40% range. OpenAI is reported to be targeting intern-level AI research agents during 2026 and fully capable ones by 2028.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">The boundary</span>In that same Anthropic demonstration, humans chose the problem and wrote the scoring rubric, and the result did not transfer cleanly to production-scale models. The consistent finding across labs is that models execute well-specified experiments and lag badly at deciding which experiments are worth running. Direction-setting is still human. No compressed decade, no recursive takeoff.</p>
+        <p class="src">Sources: Anthropic Institute report (June 2026); Dean Ball, "On Recursive Self-Improvement" (Feb 2026); 2026 arXiv survey of self-improvement literature.</p>
+      </div>
+    </div>
+
+    <div class="load">
+      <h4>Where his argument leans on an assumption</h4>
+      <p>The chapter assumes AI research is limited by thinking rather than by experiments, waiting, and judgement about what to try. The evidence so far points the other way: the bottleneck that has actually shown up is exactly the one the mechanism needs to not exist. Note also that the argument is hard to falsify in advance — any observed slowdown can be reinterpreted as a bottleneck that will later be routed around.</p>
+    </div>
+  </article>
+
+  <!-- ============ IIIa ============ -->
+  <article class="chapter" id="c3a">
+    <div class="ch-head">
+      <span class="ch-num">Part IIIa — The Challenges</span>
+      <h2>Racing to the Trillion-Dollar Cluster</h2>
+      <p class="ch-gloss">The industrial build-out that his trendline quietly requires. A "cluster" here is a single data-centre campus built to train one model.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in four steps</h3>
+    <ol class="chain">
+      <li><p>Growing computing power at half a factor of ten a year isn't a purchasing decision. It's a build-out of land, power stations, chip factories and transformers.</p></li>
+      <li><p>Extrapolated, cluster cost rises roughly tenfold every two years, and electricity draw with it.</p></li>
+      <li><p>By 2030 that means around 100 gigawatts of dedicated generation — more than a fifth of all US electricity — in a country whose electricity output has been roughly flat for two decades.</p></li>
+      <li class="concl"><p>Electricity, not chips, becomes the binding constraint. And where the power gets built decides who physically controls the frontier — which is why he argues emphatically for building in the United States rather than the Gulf.</p></li>
+    </ol>
+
+    <div class="tbl-scroll">
+    <table>
+      <caption>His cluster table — 2022–2024 were observed when he wrote; later rows were projections</caption>
+      <thead><tr><th>Year</th><th class="num">Cost</th><th class="num">Power</th><th>Comparison he used</th></tr></thead>
+      <tbody>
+        <tr><td>2022</td><td class="num">~$500M</td><td class="num">~10 MW</td><td>a few thousand homes</td></tr>
+        <tr><td>2024</td><td class="num">~$1B+</td><td class="num">~100 MW</td><td>~100,000 homes</td></tr>
+        <tr class="extrap"><td>2026</td><td class="num">~$10B</td><td class="num">~1 GW</td><td>a large nuclear reactor</td></tr>
+        <tr class="extrap"><td>2028</td><td class="num">~$100B</td><td class="num">~10 GW</td><td>a small US state</td></tr>
+        <tr class="extrap"><td>2030</td><td class="num">~$1T</td><td class="num">~100 GW</td><td>&gt;20% of US electricity</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">The 2026 gigawatt cluster</span>
+        <span class="verdict v-track">Scale right, cost understated</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>By 2026, a roughly $10 billion campus drawing about a gigawatt.</p>
+        <p class="found-line"><span class="lede found">We found</span>The gigawatt threshold arrived on schedule. Epoch AI counts five data centres of a gigawatt or more coming online during 2026, each run by a different major cloud company; xAI's Colossus 2 in Memphis has the fastest build timeline. The largest known AI data centre is equivalent to roughly 1.1 million top-end chips. On cost he was low: industry figures put a gigawatt of AI data centre at around $29 billion of total capital, roughly three times his estimate, and Microsoft's Fairwater campus is projected above $100 billion when complete.</p>
+        <p class="src">Sources: Epoch AI data-centre database; industry cost analyses, late 2025 – mid 2026.</p>
+      </div>
+    </div>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Power as the binding constraint</span>
+        <span class="verdict v-ahead">His single best call</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Electricity, not chips, will be the thing that limits scaling — and power contracts are long-term and locked in.</p>
+        <p class="found-line"><span class="lede found">We found</span>Exactly right, and if anything worse than he described. Waiting times to connect gigawatt-scale loads to the grid in the main US markets now run five to seven years for the necessary transmission upgrades. That has pushed developers to build their own gas generation on site, sign direct deals with nuclear plants, and negotiate straight with utilities rather than queue. The constraint has also spread down the whole chain — from substations to the busbars inside the building.</p>
+        <p class="src">Sources: grid interconnection queue analyses (ERCOT, MISO, PJM), 2026; data-centre construction reporting, mid-2026.</p>
+      </div>
+    </div>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">The 20%-of-US-electricity figure</span>
+        <span class="verdict v-partial">Direction right, magnitude high</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>By 2030, a single training cluster drawing more than 20% of US electricity generation — in a country where generation has been flat for twenty years.</p>
+        <p class="found-line"><span class="lede found">We found</span>Two corrections. First, magnitude: <em>all</em> US data centres together were about 4.5% of national electricity in early 2026, and the Electric Power Research Institute projects 9–17% by 2030. His figure was for one cluster; the whole sector is tracking to roughly half of it at the top end. Second, his premise has expired: US electricity demand is no longer flat. In January 2026 the EIA forecast the strongest four-year growth in US electricity demand since 2000, driven explicitly by data centres.</p>
+        <p class="src">Sources: EPRI load-growth analysis (Feb 2026); EIA Short-Term Energy Outlook (Jan 2026) and Annual Energy Outlook 2026.</p>
+      </div>
+    </div>
+
+    <div class="figure">
+      <svg id="power-chart" viewBox="0 0 900 270" role="img" aria-label="Chart of data centre power draw from 2022 to 2030 on a scale where each step is ten times the last, showing measured and projected values."></svg>
+    </div>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Capital mobilisation and revenue</span>
+        <span class="verdict v-track">On track in aggregate</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Total AI investment could exceed $1 trillion a year by 2027, funded by AI revenue reaching around $100 billion a year at a company like Google or Microsoft by roughly 2026.</p>
+        <p class="found-line"><span class="lede found">We found</span>The capital side is tracking. The four largest cloud companies spent about $413 billion of capital expenditure in 2025, up 84% on 2024, with guidance implying $600–700 billion in 2026. McKinsey has put the data centre investment needed by 2030 at $5.2 trillion.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">On revenue</span>No single company is at his $100 billion mark, but the growth is extraordinary. Anthropic went from about $1 billion of annualised revenue in January 2025 to roughly $30 billion by April 2026, reportedly higher by mid-May; OpenAI reached around $25 billion by February 2026. Both filed to go public during 2026. Note the direction of the miss: revenue is behind, capital spending is ahead. That gap is what the July 2026 market wobble was about.</p>
+        <p class="src">Sources: company disclosures and guidance, 2025–2026; Epoch AI companies database; CNBC and Forbes reporting, Q2 2026.</p>
+      </div>
+    </div>
+  </article>
+
+  <!-- ============ IIIb ============ -->
+  <article class="chapter" id="c3b">
+    <div class="ch-head">
+      <span class="ch-num">Part IIIb — The Challenges</span>
+      <h2>Lock Down the Labs</h2>
+      <p class="ch-gloss">His angriest chapter, and the one with the clearest specific ask.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in five steps</h3>
+    <ol class="chain">
+      <li><p>Two things decide who gets to superintelligence first: <b>model weights</b> — the numbers that constitute a trained model, which are the finished product — and <b>algorithmic secrets</b>, the know-how for how to build the next one.</p></li>
+      <li><p>Frontier labs are commercial companies whose security looks more like a fast-growing startup than a defence contractor.</p></li>
+      <li><p>A determined state can exploit that gap, and in his assessment already is.</p></li>
+      <li><p>If secrets leak, a rival arrives at the same moment and the lead collapses to zero.</p></li>
+      <li class="concl"><p>And since the lead <em>is</em> the safety margin — the slack you can spend on caution rather than speed — losing it is the mechanism by which the whole transition becomes reckless.</p></li>
+    </ol>
+
+    <p>What he asks for: air-gapped training clusters (physically disconnected from any network), security-cleared staff, insider-threat programmes, hardware-level encryption of weights, and government help treated as normal for a strategic technology rather than as intrusion.</p>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Espionage against the labs</span>
+        <span class="verdict v-partial">Concern validated, mechanism different</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>State actors are stealing weights and algorithmic secrets from labs whose security is nowhere near adequate.</p>
+        <p class="found-line"><span class="lede found">We found</span>The concern went fully mainstream. Senator Banks wrote to frontier labs in April 2026 asking how they vet staff, detect insider threats, and whether they would notify the government if they suspected weights had been exfiltrated. The House Intelligence Committee heard testimony on 21 July 2026 that US AI labs are an emerging target for foreign intelligence services.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">But the attack that materialised was a different one</span>Anthropic told Congress that Alibaba's Qwen lab ran what it described as the largest known <em>distillation</em> attack on Claude, using thousands of fraudulent accounts to harvest millions of interactions. Distillation means training a cheaper model on another model's outputs — you copy the capability without ever touching the weights. There is still no publicly confirmed case of frontier weights being stolen. Capability has been leaking through the front door of the product, not out of the data centre. He didn't emphasise that channel, and air-gapping doesn't close it.</p>
+        <p class="src">Sources: Senator Banks letter (April 2026); House Intelligence Committee hearing (21 July 2026); Forbes reporting on distillation (June 2026).</p>
+      </div>
+    </div>
+  </article>
+
+  <!-- ============ IIIc ============ -->
+  <article class="chapter" id="c3c">
+    <div class="ch-head">
+      <span class="ch-num">Part IIIc — The Challenges</span>
+      <h2>Superalignment</h2>
+      <p class="ch-gloss">"Alignment" means getting a system to actually pursue what its operators intend. "Superalignment" is the version of that problem for systems cleverer than the people supervising them.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in five steps</h3>
+    <ol class="chain">
+      <li><p>Today's main method works by human judgement: a person compares two answers and says which is better, and the model is trained toward the preferred one.</p></li>
+      <li><p>That method has a ceiling built into it. Once a system reasons past human comprehension in some domain, the human grader can no longer tell a good answer from a plausible one.</p></li>
+      <li><p>Optimising against a grader who can't tell the difference selects for answers that <em>look</em> right — and this gets worse precisely as capability grows.</p></li>
+      <li><p>The intelligence explosion means this transition is crossed in months, under competitive pressure, with automated systems doing much of the work.</p></li>
+      <li class="concl"><p>So the question isn't whether alignment gets solved eventually. It's whether oversight survives the specific few months when capability outruns it — which is why he treats a technological lead as a safety input rather than a commercial one.</p></li>
+    </ol>
+
+    <p>His proposed portfolio: use AI to help humans evaluate AI; study whether supervision on easy problems carries over to hard ones; read a model's internal state rather than trusting its behaviour; deliberately stress-test for deception; and assume every layer fails, so build monitoring and staged deployment around all of it.</p>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Has any of this been solved?</span>
+        <span class="verdict v-open">Open — unchanged</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Unsolved, and the timing makes it urgent.</p>
+        <p class="found-line"><span class="lede found">We found</span>Still unsolved. What has changed is the surrounding infrastructure: independent evaluation organisations, government safety institutes, and published frontier-risk reporting all exist now in a way they didn't in 2024. Anthropic's June 2026 report lays out scenarios explicitly including one where AI systems design their successors without meaningful human input. But no one claims to have a method for supervising a system smarter than the supervisor. This is the one chapter where he claimed no solution, and he is still right about that.</p>
+        <p class="src">Sources: Anthropic Institute report (June 2026); METR frontier risk reporting (2026).</p>
+      </div>
+    </div>
+
+    <div class="load">
+      <h4>Where his argument leans on an assumption</h4>
+      <p>This chapter is the most honest in the essay — he doesn't claim a solution. The tension is that it sits inside a document whose overall effect is to argue for going faster. If the "a lead buys safety" claim is wrong, the essay's policy conclusions and its safety concerns point in opposite directions.</p>
+    </div>
+  </article>
+
+  <!-- ============ IIId ============ -->
+  <article class="chapter" id="c3d">
+    <div class="ch-head">
+      <span class="ch-num">Part IIId — The Challenges</span>
+      <h2>The Free World Must Prevail</h2>
+      <p class="ch-gloss">Where the technical argument becomes a geopolitical one — and, as of today, the chapter that has aged worst.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in four steps</h3>
+    <ol class="chain">
+      <li><p>Superintelligence converts into military capability — autonomous systems, cyber operations, intelligence analysis, weapons research — within a few years of arriving.</p></li>
+      <li><p>Technological gaps of that size have historically been decisive; he reaches for the comparison between an industrial military and a pre-industrial one.</p></li>
+      <li><p>An authoritarian state getting there first could entrench itself in a way with no historical precedent, because the usual routes to eventual collapse rely on human institutions the technology would replace.</p></li>
+      <li class="concl"><p>So a healthy US lead is a precondition for a safe transition: a comfortable lead can be spent on caution, while a neck-and-neck race forces both sides to cut corners.</p></li>
+    </ol>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Did the US lead hold?</span>
+        <span class="verdict v-miss">Contradicted — it compressed</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>Preserving a one-to-two-year American lead is both achievable and the precondition for safety.</p>
+        <p class="found-line"><span class="lede found">We found</span>The lead narrowed rather than widened. Estimates as of mid-2026 range widely depending on what you measure. An Anthropic executive put the frontier-model lead at six to nine months. NIST's evaluation centre judged one leading Chinese model roughly eight months behind in May 2026, and in July judged another comparable to a US model released about six months earlier. AEI argued in July 2026 that after Moonshot AI's Kimi K3 — a 2.8-trillion-parameter open-weight model that trades blows with the best US closed systems on mainstream benchmarks — the gap is closer to weeks.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">Two complications</span>First, "the lead" splits into separate races that give different answers: on benchmark capability China is months behind and roughly stable; on installed computing power it trails by something like tenfold, and on advanced chip manufacturing far more. Second, some analysts argue export controls accelerated the erosion by pushing China to build a cheaper, open, self-sufficient stack and then give it away free. Chinese open-weight models went from under 2% of traffic on the largest model-routing platform in late 2024 to roughly 61% among top models in 2026.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">On the safety premise</span>No lead widened, and there is no evidence that any lead which did exist was spent on caution rather than speed. The mechanism he needed — lead converts into safety margin — has not been observed doing so.</p>
+        <p class="src">Sources: SCMP (July 2026); AEI analysis (July 2026); NIST CAISI evaluations (May and July 2026); Lawfare on export controls (July 2026); Brookings (April 2026).</p>
+      </div>
+    </div>
+
+    <div class="load">
+      <h4>Where his argument leans on an assumption</h4>
+      <p>The step from capability to decisive military advantage is asserted by analogy, not argued. And the framing is partly self-fulfilling — a race isn't a fact of nature, and essays describing one as inevitable are among the inputs that produce it. The "a lead buys safety" claim also runs the other way: a lead can be spent on speed instead, and the essay offers no mechanism forcing the safer choice.</p>
+    </div>
+  </article>
+
+  <!-- ============ IV ============ -->
+  <article class="chapter" id="c4">
+    <div class="ch-head">
+      <span class="ch-num">Part IV</span>
+      <h2>The Project</h2>
+      <p class="ch-gloss">His most specific prediction, with a date attached.</p>
+    </div>
+
+    <h3 class="sub said-mark">What he said — the argument in four steps</h3>
+    <ol class="chain">
+      <li><p>By 2027–28 the national security implications become undeniable to the US government.</p></li>
+      <li><p>No private company can plausibly hold weapons-grade capability, meet state-actor security standards, or mobilise hundreds of billions in power and industry.</p></li>
+      <li><p>Governments have done exactly this before when a technology became strategically decisive — the Manhattan Project is his reference.</p></li>
+      <li class="concl"><p>So a government-run AGI programme is less a proposal he's advocating than an outcome he considers near-inevitable. The useful question is whether it's prepared for or stumbled into.</p></li>
+    </ol>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Has the government stepped in?</span>
+        <span class="verdict v-partial">Rhetoric arrived, structure didn't</span>
+      </div>
+      <div class="check-body">
+        <p class="said-line"><span class="lede said">He said</span>A Manhattan-Project-style national AGI effort by roughly 2027–28.</p>
+        <p class="found-line"><span class="lede found">We found</span>Something with the right vocabulary and the wrong shape. An executive order of 24 November 2025 launched the <em>Genesis Mission</em>, a Department of Energy-led national AI effort explicitly framed by the administration as comparable in urgency and ambition to the Manhattan Project, mobilising all 17 national laboratories. The White House announced more than $5 billion in federal commitments in July 2026. But its purpose is AI <em>for science</em> — an integrated national research platform — not a government takeover of frontier AI development. There is no nationalised AGI programme, no consolidation of the labs, no cleared-personnel frontier training.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">Where the state did assert itself</span>Through export controls rather than ownership. The clearest instance: in June 2026 the administration briefly required Anthropic to suspend access to its Fable 5 and Mythos 5 models on national security grounds, with the controls lifted at the end of that month. That is real state power over frontier AI — but exercised as regulation of a private company, which is a different constitutional animal from the Project he described.</p>
+        <p class="src">Sources: Executive Order, 24 Nov 2025; White House announcement, 22 July 2026; Department of Energy releases; SCMP reporting on the June 2026 suspension.</p>
+      </div>
+    </div>
+
+    <div class="load">
+      <h4>Where his argument leans on an assumption</h4>
+      <p>This is the cleanest test in the essay, and it depends entirely on Parts I and II being right on schedule. Governments respond to demonstrated capability, not to extrapolation — so the timing of the Project is downstream of the timing of AGI, and the date can't be assessed independently.</p>
+    </div>
+  </article>
+
+  <!-- ============ V ============ -->
+  <article class="chapter" id="c5">
+    <div class="ch-head">
+      <span class="ch-num">Part V</span>
+      <h2>Parting Thoughts: AGI Realism</h2>
+      <p class="ch-gloss">The position he stakes out, defined against two camps he rejects.</p>
+    </div>
+    <p>He frames "AGI realism" as a third way between people who want to stop and people who deny there's anything to manage. Three tenets:</p>
+    <ol class="chain">
+      <li><p><b>Superintelligence is a national security matter.</b> Not a product category — the most consequential strategic technology since nuclear weapons.</p></li>
+      <li><p><b>America must lead.</b> Not from nationalism, but because he believes the alternative is authoritarian entrenchment.</p></li>
+      <li class="concl"><p><b>Don't screw it up.</b> The safety problem is real and unsolved, and treating it as fake is as much a failure of realism as treating the capability as fake.</p></li>
+    </ol>
+    <p>His closing move is sociological rather than technical: he argues that only a few hundred people have internalised all three — that they have "situational awareness" — and that this concentration is itself one of the most important facts about the situation.</p>
+  </article>
+
+  <!-- ============ AUTHOR ============ -->
+  <article class="chapter" id="author">
+    <div class="ch-head">
+      <span class="ch-num">Context</span>
+      <h2>The author's own bet</h2>
+      <p class="ch-gloss">He didn't just publish the thesis — he traded it. That makes his results a partial, noisy test of it, and worth tracking separately.</p>
+    </div>
+
+    <div class="check">
+      <div class="check-top">
+        <span class="check-label">Check · 1 Aug 2026</span>
+        <span class="check-topic">Situational Awareness LP</span>
+        <span class="verdict v-partial">Thesis paid, leverage didn't</span>
+      </div>
+      <div class="check-body">
+        <p class="found-line"><span class="lede found">We found</span>Aschenbrenner left OpenAI's superalignment team in 2024 — dismissed, in the company's account, over an improper disclosure — published the essay, and launched a hedge fund of the same name with a reported $225 million from the Collison brothers, Nat Friedman and Daniel Gross. The fund bet on the physical layer his essay described: semiconductors, memory, power, compute providers. It reportedly returned 439% net in the first half of 2026 and peaked around $45 billion in assets.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">Then, in the last week of July 2026</span>A sharp sell-off in AI-linked stocks triggered margin calls. The fund was forced to sell its entire public equity book to Citadel at a discount, with assets falling to roughly $10 billion. Reported leverage ran as high as 400%. He is said to have described the dynamic as a bank run in a letter to investors, and the fund retains private positions including Anthropic shares.</p>
+        <p class="found-line" style="margin-top:14px"><span class="lede found">How to read it</span>Two separate claims, and they came apart. The infrastructure thesis was right enough to produce one of the more remarkable two-year records on record. The leverage layered on top was a distinct bet — about timing and financing conditions, not about AI — and that one failed. A forecast being directionally correct doesn't make it tradeable at 4x leverage. That is a useful caution about the essay too: being right about the destination says little about the path.</p>
+        <p class="src">Sources: CNBC, Forbes, CNN Business, TechCrunch and FT-derived reporting, 29–31 July 2026. <b>This is the freshest item on the page and the most likely to change.</b></p>
+      </div>
+    </div>
+  </article>
+
+  <!-- ============ SYNTHESIS ============ -->
+  <article class="chapter" id="synth">
+    <div class="ch-head">
+      <span class="ch-num">Synthesis</span>
+      <h2>What the argument rests on</h2>
+      <p class="ch-gloss">Nine assumptions, ordered by how much collapses if each one fails. This section is our judgement, not his.</p>
+    </div>
+    <div class="tbl-scroll">
+    <table>
+      <caption>Load-bearing assumptions, and how each looks as of 1 August 2026</caption>
+      <thead><tr><th>#</th><th>Assumption</th><th>If it fails</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>Effective compute is the right single variable for capability</td><td>The framework loses its predictive form entirely</td><td class="f">Holding</td></tr>
+        <tr><td class="num">2</td><td>Unhobbling can be counted in factors of ten and multiplied with the rest</td><td>1–2 of the 5 factors vanish; 2027 slips several years</td><td class="f">Unresolved — still unmeasured</td></tr>
+        <tr><td class="num">3</td><td>The three lanes are independent</td><td>Double-counting shrinks the budget with no visible trend break</td><td class="f">Unresolved</td></tr>
+        <tr><td class="num">4</td><td>Benchmark scores stand in for general capability</td><td>Curves rise while usefulness doesn't</td><td class="f">Weakened — GPQA saturated, no drop-in worker</td></tr>
+        <tr><td class="num">5</td><td>The data wall gets solved roughly on schedule</td><td>Efficiency gains stall; he named this himself as the top risk</td><td class="f">Routed around, by a different route</td></tr>
+        <tr><td class="num">6</td><td>AI research is limited by thinking, not by experiments</td><td>Part II collapses: capability improves, no explosion</td><td class="f">Looking wrong so far</td></tr>
+        <tr><td class="num">7</td><td>Capability converts to decisive advantage quickly</td><td>Parts IIId and IV lose their timetable</td><td class="f">Untested</td></tr>
+        <tr><td class="num">8</td><td>A lead gets spent on safety rather than speed</td><td>The safety case inverts into an argument for a riskier race</td><td class="f">No evidence for it</td></tr>
+        <tr><td class="num">9</td><td>The race is external rather than partly constructed</td><td>The prescription becomes one cause of the condition</td><td class="f">Contested</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="pull">The essay's real contribution was turning an intuition into arithmetic. Its real weakness is that one of the three terms in that arithmetic was never measured.</p>
+  </article>
+
+  <!-- ============ SCORECARD ============ -->
+  <article class="chapter" id="score">
+    <div class="ch-head">
+      <span class="ch-num">Scorecard</span>
+      <h2>Everything on one page</h2>
+      <p class="ch-gloss">Every check above, summarised. Update this table first when revisiting.</p>
+    </div>
+    <div class="tbl-scroll">
+    <table>
+      <caption>As of 1 August 2026</caption>
+      <thead><tr><th>Prediction</th><th>Verdict</th><th>One-line reason</th></tr></thead>
+      <tbody>
+        <tr><td>Computing power ~0.5 /yr</td><td><span class="verdict v-ahead">Ahead</span></td><td>Running ~0.7 — he was conservative</td></tr>
+        <tr><td>Efficiency ~0.5 /yr</td><td><span class="verdict v-track">On track</span></td><td>~3× less compute per year for the same result</td></tr>
+        <tr><td>Data wall gets solved</td><td><span class="verdict v-partial">Partial</span></td><td>Real and binding; the workaround was post-training, not synthetic data</td></tr>
+        <tr><td>Capability curve (benchmarks)</td><td><span class="verdict v-ahead">Ahead</span></td><td>His chosen science exam is saturated well above expert level</td></tr>
+        <tr><td>Drop-in remote worker by 2027</td><td><span class="verdict v-partial">Partial</span></td><td>16–20h at 50% success, but only 3–4h at 80%</td></tr>
+        <tr><td>Intelligence explosion</td><td><span class="verdict v-partial">Partial</span></td><td>Execution automated; choosing what to work on isn't</td></tr>
+        <tr><td>Gigawatt cluster in 2026</td><td><span class="verdict v-track">On track</span></td><td>Five arriving this year; cost ~3× his estimate</td></tr>
+        <tr><td>Power is the binding constraint</td><td><span class="verdict v-ahead">Ahead</span></td><td>5–7 year grid connection queues</td></tr>
+        <tr><td>&gt;20% of US electricity by 2030</td><td><span class="verdict v-partial">Partial</span></td><td>All data centres tracking to 9–17%</td></tr>
+        <tr><td>$1T/yr AI investment by 2027</td><td><span class="verdict v-track">On track</span></td><td>$600–700B of cloud capex guided for 2026 alone</td></tr>
+        <tr><td>Lab security / espionage</td><td><span class="verdict v-partial">Partial</span></td><td>Right to worry; the leak channel was distillation, not theft</td></tr>
+        <tr><td>Superalignment solved</td><td><span class="verdict v-open">Open</span></td><td>Unchanged since 2024, as he predicted</td></tr>
+        <tr><td>US keeps a 1–2 year lead</td><td><span class="verdict v-miss">Contradicted</span></td><td>Compressed to somewhere between weeks and nine months</td></tr>
+        <tr><td>Government AGI Project by 2027–28</td><td><span class="verdict v-partial">Partial</span></td><td>Genesis Mission has the framing, not the function</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:26px">The pattern is worth naming. The predictions that depended on <b>capital, physics and industrial supply chains</b> have held up well or better than well. The predictions that depended on <b>capability converting into economic and strategic effect</b> have held up less well. That is roughly the split the assumptions table would predict — though with a sample this small it could still be coincidence.</p>
+  </article>
+
+  <!-- ============ GLOSSARY ============ -->
+  <article class="chapter" id="glossary">
+    <div class="ch-head">
+      <span class="ch-num">Reference</span>
+      <h2>Glossary</h2>
+      <p class="ch-gloss">Every piece of jargon used above, in plain terms.</p>
+    </div>
+    <dl class="gloss-grid">
+      <div class="gloss-item"><dt>OOM / order of magnitude</dt><dd>One factor of ten. Two OOMs is 100×, five is 100,000×.</dd></div>
+      <div class="gloss-item"><dt>FLOP</dt><dd>One arithmetic operation. Training compute is counted in total FLOPs; GPT-4 used roughly 20 billion billion billion.</dd></div>
+      <div class="gloss-item"><dt>Effective compute</dt><dd>Raw computing power adjusted upward for efficiency and unlocked capability, so different models can be compared on one scale.</dd></div>
+      <div class="gloss-item"><dt>Unhobbling</dt><dd>His term for removing artificial limits on a model that already knows more than it can show — giving it tools, memory, and time to think.</dd></div>
+      <div class="gloss-item"><dt>Pre-training / post-training</dt><dd>Pre-training is the big expensive pass over enormous amounts of text. Post-training is everything done afterwards to make it useful.</dd></div>
+      <div class="gloss-item"><dt>RLHF</dt><dd>Reinforcement learning from human feedback. People rate which of two answers is better; the model is trained toward the preferred one.</dd></div>
+      <div class="gloss-item"><dt>Chain of thought</dt><dd>Letting the model write out its reasoning before answering, instead of replying immediately.</dd></div>
+      <div class="gloss-item"><dt>Agent</dt><dd>A model set up to take actions in a loop — running code, reading results, trying again — rather than answering one question.</dd></div>
+      <div class="gloss-item"><dt>Time horizon (METR)</dt><dd>How long a job would take a human expert, for jobs a model can finish unaided. Always quoted with a success rate attached.</dd></div>
+      <div class="gloss-item"><dt>GPQA</dt><dd>A set of graduate-level science questions written to be hard to look up. Widely used, now saturated at the frontier.</dd></div>
+      <div class="gloss-item"><dt>Benchmark saturation</dt><dd>When top models all score near the ceiling, so the test no longer distinguishes them.</dd></div>
+      <div class="gloss-item"><dt>Data wall</dt><dd>The point where good human-written text runs out and re-reading it stops helping.</dd></div>
+      <div class="gloss-item"><dt>Synthetic data</dt><dd>Training text generated by another model rather than written by people.</dd></div>
+      <div class="gloss-item"><dt>Model collapse</dt><dd>The degradation that happens when models are trained too heavily on other models' output — variety and quality erode each generation.</dd></div>
+      <div class="gloss-item"><dt>Model weights</dt><dd>The numbers that make up a trained model. Copy them and you have the finished product.</dd></div>
+      <div class="gloss-item"><dt>Distillation</dt><dd>Training a cheaper model on a stronger model's outputs — copying capability without touching the weights.</dd></div>
+      <div class="gloss-item"><dt>Open-weight</dt><dd>A model whose weights are published, so anyone can download and run it themselves.</dd></div>
+      <div class="gloss-item"><dt>Hyperscaler</dt><dd>The largest cloud companies — Amazon, Google, Meta, Microsoft.</dd></div>
+      <div class="gloss-item"><dt>Capex</dt><dd>Capital expenditure: spending on long-lived physical assets like buildings and chips.</dd></div>
+      <div class="gloss-item"><dt>Annualised run rate</dt><dd>Current monthly revenue multiplied by twelve. Not the same as revenue actually booked for the year.</dd></div>
+      <div class="gloss-item"><dt>Interconnection queue</dt><dd>The waiting list to connect a large new electricity load to the grid. Now measured in years.</dd></div>
+      <div class="gloss-item"><dt>Behind-the-meter</dt><dd>Generating your own power on site instead of drawing it from the grid — a way to skip the queue.</dd></div>
+      <div class="gloss-item"><dt>Gigawatt (GW)</dt><dd>A billion watts — roughly the output of one large nuclear reactor.</dd></div>
+      <div class="gloss-item"><dt>Air gap</dt><dd>Physically disconnecting a system from any network so data can't be copied out remotely.</dd></div>
+    </dl>
+  </article>
+
+  </main>
+</div>
+
+<footer>
+  <b>What he said.</b> Everything in blue is a faithful restatement of <i>Situational Awareness: The Decade Ahead</i> (Aschenbrenner, June 2024), paraphrased into plain English. The essay itself is the citable source for any of his figures.<br>
+  <b>What we found.</b> Everything in green was checked against outside sources on 1 August 2026, with the sources named in each block. Where reputable sources disagree — notably on the size of the US–China gap — the range is given rather than a single number.<br>
+  <b>What is judgement.</b> The amber notes, the assumptions table, and the verdict labels are our assessment, not his and not the sources'. Reasonable people would score several of them differently.<br>
+  <b>Updating this page.</b> Revise the scorecard table first, then the individual check blocks, then the date stamp at the top. Keep superseded findings rather than deleting them — a prediction that looked right in 2026 and wrong in 2028 is more informative than either reading alone.<br>
+  <b>Colour key.</b> Blue = his claim. Green = verified finding. Plum = projection. Amber = assumption doing the work.
+</footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var NS="http://www.w3.org/2000/svg";
+  var C={said:"#12508F",found:"#0E6B57",extrap:"#8B2F6A",ink:"#101820",
+         soft:"#3F4E5C",faint:"#71818F",grid:"#CBD6DF",decade:"#A3B4C2",caution:"#8A6512"};
+  var MONO='"IBM Plex Mono",monospace';
+
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a){e.setAttribute(k,a[k]);}return e;}
+  function txt(x,y,s,o){o=o||{};
+    var t=el("text",{x:x,y:y,fill:o.fill||C.soft,"font-family":o.ff||MONO,"font-size":o.fs||11,
+      "text-anchor":o.anchor||"start","font-weight":o.fw||400});
+    if(o.ls)t.setAttribute("letter-spacing",o.ls);
+    t.textContent=s;return t;}
+
+  /* -------- hero -------- */
+  var hero=document.getElementById("hero-chart");
+  var slider=document.getElementById("slope");
+  var readout=document.getElementById("readout");
+  var W=900,H=400,L=58,R=250,T=26,B=44;
+  var x0=L,x1=W-R,y0=T,y1=H-B;
+  var YR0=2019,YR1=2027,MAXO=12;
+  var anchors=[{yr:2019,o:0,l:"GPT-2"},{yr:2020,o:2,l:"GPT-3"},{yr:2023,o:5,l:"GPT-4"}];
+  function px(y){return x0+(y-YR0)/(YR1-YR0)*(x1-x0);}
+  function py(o){return y1-(o/MAXO)*(y1-y0);}
+  function tier(d){
+    if(d<2)return["Incremental","a clearly better GPT-4, not a new category"];
+    if(d<3.5)return["Strong specialist","excellent in-domain, still brittle over long jobs"];
+    if(d<5)return["Drop-in remote worker","his central 2027 case"];
+    return["Beyond his own upper bound","above the range the essay states"];}
+
+  function draw(slope){
+    while(hero.firstChild)hero.removeChild(hero.firstChild);
+    for(var o=0;o<=MAXO;o++){
+      var maj=(o%5===0);
+      hero.appendChild(el("line",{x1:x0,x2:x1,y1:py(o),y2:py(o),
+        stroke:maj?C.decade:C.grid,"stroke-width":maj?1:.7}));
+      if(maj)hero.appendChild(txt(x0-12,py(o)+4,"×10^"+o,{anchor:"end",fs:10,fill:C.faint}));
+    }
+    for(var yr=YR0;yr<=YR1;yr++){
+      hero.appendChild(el("line",{x1:px(yr),x2:px(yr),y1:y1,y2:y1+5,stroke:C.decade,"stroke-width":1}));
+      hero.appendChild(txt(px(yr),y1+21,String(yr),{anchor:"middle",fs:10.5,fill:C.faint}));
+    }
+    hero.appendChild(el("line",{x1:x0,x2:x1,y1:y1,y2:y1,stroke:C.ink,"stroke-width":1.4}));
+
+    hero.appendChild(el("polyline",{points:anchors.map(function(a){return px(a.yr)+","+py(a.o);}).join(" "),
+      fill:"none",stroke:C.said,"stroke-width":2.6,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    anchors.forEach(function(a){
+      hero.appendChild(el("circle",{cx:px(a.yr),cy:py(a.o),r:5,fill:"#F5F7F9",stroke:C.said,"stroke-width":2.4}));
+      var left=(a.l==="GPT-4");
+      hero.appendChild(txt(px(a.yr)+(left?-10:9),py(a.o)-13,a.l,
+        {fs:11.5,fill:C.said,fw:600,anchor:left?"end":"start"}));
+    });
+
+    var endO=Math.min(5+slope*4,MAXO), endY=py(endO);
+    hero.appendChild(el("line",{x1:px(2023),y1:py(5),x2:px(2027),y2:endY,stroke:C.extrap,
+      "stroke-width":2.6,"stroke-dasharray":"8 6","stroke-linecap":"round"}));
+    hero.appendChild(el("rect",{x:px(2027)-3,y:py(11),width:6,height:py(8)-py(11),
+      fill:C.extrap,opacity:.18}));
+    hero.appendChild(el("circle",{cx:px(2027),cy:endY,r:5.5,fill:C.extrap}));
+
+    hero.appendChild(el("line",{x1:px(2023),x2:px(2023),y1:y0-6,y2:y1,stroke:C.faint,
+      "stroke-width":.9,"stroke-dasharray":"2 5"}));
+    hero.appendChild(txt(px(2023)-8,y0+2,"measured",{anchor:"end",fs:9.5,fill:C.faint,ls:"0.12em"}));
+    hero.appendChild(txt(px(2023)+8,y0+2,"projected",{fs:9.5,fill:C.extrap,ls:"0.12em"}));
+
+    [{o:0,t:"coherent sentences"},{o:2,t:"useful with examples"},
+     {o:5,t:"bar exam, working code"},{o:9.5,t:"autonomous multi-day work"}].forEach(function(r){
+      var ry=py(r.o);
+      hero.appendChild(el("line",{x1:x1,x2:x1+16,y1:ry,y2:ry,stroke:C.grid,"stroke-width":1}));
+      hero.appendChild(txt(x1+22,ry+3.5,r.t,{fs:10,fill:C.faint}));
+    });
+  }
+  function update(){
+    var s=parseFloat(slider.value),d=s*4,t=tier(d);
+    draw(s);
+    readout.innerHTML="By 2027: <b>"+d.toFixed(1)+" more factors of ten than GPT-4</b>"+
+      "<span class='tier'>"+t[0]+" — "+t[1]+"</span>";
+  }
+  slider.addEventListener("input",update);
+  update();
+
+  /* -------- GPQA -------- */
+  (function(){
+    var svg=document.getElementById("gpqa-chart");
+    var bars=[
+      {l:"Non-expert with 30 min of web search",v:34,c:C.faint},
+      {l:"GPT-4, when he wrote (2023)",v:36,c:C.said},
+      {l:"Human PhD expert, own field",v:70,c:C.ink},
+      {l:"Frontier models, mid-2026",v:93,c:C.found}
+    ];
+    var bl=330,bw=470,bh=26,gap=24,top=36;
+    svg.appendChild(txt(0,14,"GPQA SCIENCE EXAM — % CORRECT ON THE HARDEST SUBSET",
+      {fs:10.5,fill:C.faint,ls:"0.12em"}));
+    bars.forEach(function(b,i){
+      var y=top+i*(bh+gap);
+      svg.appendChild(txt(bl-14,y+bh/2+4,b.l,{anchor:"end",fs:11,fill:C.soft}));
+      svg.appendChild(el("rect",{x:bl,y:y,width:bw,height:bh,fill:C.grid,opacity:.45}));
+      svg.appendChild(el("rect",{x:bl,y:y,width:bw*b.v/100,height:bh,fill:b.c}));
+      svg.appendChild(txt(bl+bw*b.v/100+10,y+bh/2+4,"~"+b.v+"%",{fs:11.5,fill:b.c,fw:600}));
+    });
+    var yb=top+4*(bh+gap)-gap+11;
+    svg.appendChild(el("line",{x1:bl,x2:bl+bw,y1:yb,y2:yb,stroke:C.decade,"stroke-width":1}));
+    [0,25,50,75,100].forEach(function(t){
+      var x=bl+bw*t/100;
+      svg.appendChild(el("line",{x1:x,x2:x,y1:yb,y2:yb+4,stroke:C.decade,"stroke-width":1}));
+      svg.appendChild(txt(x,yb+17,t+"%",{anchor:"middle",fs:9.5,fill:C.faint}));
+    });
+  })();
+
+  /* -------- power -------- */
+  (function(){
+    var svg=document.getElementById("power-chart");
+    var d=[{y:"2022",mw:10,e:0},{y:"2024",mw:100,e:0},{y:"2026",mw:1000,e:0},
+           {y:"2028",mw:10000,e:1},{y:"2030",mw:100000,e:1}];
+    var L2=70,R2=215,T2=34,B2=42,W2=900,H2=270;
+    var px0=L2,px1=W2-R2,py0=T2,py1=H2-B2,lo=1,hi=5.4;
+    function yy(mw){return py1-((Math.log10(mw)-lo)/(hi-lo))*(py1-py0);}
+    svg.appendChild(txt(0,14,"DATA CENTRE POWER DRAW — EACH GRIDLINE IS TEN TIMES THE ONE BELOW",
+      {fs:10.5,fill:C.faint,ls:"0.12em"}));
+    [10,100,1000,10000,100000].forEach(function(v){
+      svg.appendChild(el("line",{x1:px0,x2:px1,y1:yy(v),y2:yy(v),stroke:C.grid,"stroke-width":.8}));
+      svg.appendChild(txt(px0-12,yy(v)+4,v>=1000?(v/1000)+" GW":v+" MW",{anchor:"end",fs:10,fill:C.faint}));
+    });
+    var bw2=48;
+    d.forEach(function(p,i){
+      var cx=px0+40+i*((px1-px0-80)/(d.length-1)),col=p.e?C.extrap:C.said,top=yy(p.mw);
+      svg.appendChild(el("rect",{x:cx-bw2/2,y:top,width:bw2,height:py1-top,fill:col,opacity:p.e?.2:.82}));
+      if(p.e)svg.appendChild(el("rect",{x:cx-bw2/2,y:top,width:bw2,height:py1-top,fill:"none",
+        stroke:C.extrap,"stroke-width":1.4,"stroke-dasharray":"5 4"}));
+      svg.appendChild(txt(cx,top-9,p.mw>=1000?(p.mw/1000)+" GW":p.mw+" MW",
+        {anchor:"middle",fs:10.5,fill:col,fw:600}));
+      svg.appendChild(txt(cx,py1+18,p.y,{anchor:"middle",fs:10.5,fill:C.faint}));
+    });
+    svg.appendChild(el("line",{x1:px0,x2:px1,y1:py1,y2:py1,stroke:C.ink,"stroke-width":1.3}));
+    var cx26=px0+40+2*((px1-px0-80)/(d.length-1));
+    svg.appendChild(txt(cx26,py1+34,"confirmed: five campuses at this scale in 2026",
+      {fs:10,fill:C.found,anchor:"middle"}));
+    var r=yy(100000);
+    svg.appendChild(el("line",{x1:px1,x2:px1+14,y1:r,y2:r,stroke:C.caution,"stroke-width":1.2}));
+    svg.appendChild(txt(px1+20,r-14,"his >20% of US",{fs:10,fill:C.caution}));
+    svg.appendChild(txt(px1+20,r-2,"electricity claim",{fs:10,fill:C.caution}));
+    var r2=yy(45000);
+    svg.appendChild(el("line",{x1:px1,x2:px1+14,y1:r2,y2:r2,stroke:C.found,"stroke-width":1.2,
+      "stroke-dasharray":"4 3"}));
+    svg.appendChild(txt(px1+20,r2+4,"EPRI: 9–17% by 2030",{fs:10,fill:C.found}));
+  })();
+})();
+</script>
+</body>
+</html>
