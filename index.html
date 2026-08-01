@@ -71,7 +71,8 @@ body{margin:0;background-color:var(--paper);color:var(--ink);
 .thesis-claim{font-size:clamp(19px,2.5vw,24px);line-height:1.46;max-width:64ch;margin:0}
 .thesis-claim b{font-weight:600;box-shadow:inset 0 -0.42em 0 rgba(18,80,143,.13)}
 
-.dialwrap{margin:36px 0 0;border-top:1px solid var(--rule);padding-top:26px}
+.dialwrap{margin:36px 0 0;background:rgba(255,255,255,.85);border:1px solid var(--rule);
+  padding:24px 22px 22px}
 .dial-head{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
 .dial-title{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin:0}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
@@ -79,11 +80,10 @@ body{margin:0;background-color:var(--paper);color:var(--ink);
 .swatch{display:inline-block;width:22px;height:0;border-top:2.5px solid var(--said)}
 .swatch.dash{border-top:2.5px dashed var(--extrap)}
 .swatch.band{height:13px;width:6px;border-top:0;background:var(--extrap);opacity:.3}
-#hero-chart{width:100%;height:auto;display:block;overflow:visible;
-  background:rgba(255,255,255,.85);border:1px solid var(--rule);padding:18px 14px}
+#hero-chart{width:100%;height:auto;display:block;overflow:visible}
 
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;margin-top:20px;
-  padding:18px 20px;background:rgba(255,255,255,.72);border:1px solid var(--rule)}
+  padding:18px 20px;background:var(--paper);border:1px solid var(--rule)}
 .controls label{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
   text-transform:uppercase;color:var(--ink-soft)}
 input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:var(--decade);
